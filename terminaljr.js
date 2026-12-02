@@ -1,3 +1,5 @@
+
+(function () {
   "use strict";
 
   const canvas = document.getElementById("terminaljr");
@@ -25,12 +27,12 @@
       root: {
         "system": {
           "readme.txt": "Welcome to TerminalJr.\nThis is the system drive.",
-          "sniff.txt": "august 12 2036"
+          "version.txt": "TerminalJr 1.0"
         },
         "home": {},
         "downloads": {},
         "documents": {},
-        "hello.txt": "Bee co."
+        "hello.txt": "Hello from TerminalJr!"
       }
     }
   };
@@ -79,10 +81,7 @@
     result.push(line);
     return result;
   }
-function syncInput() {
-    input.value = command;
-    input.setSelectionRange(cursor, cursor);
-}
+
   function render() {
     const width = innerWidth;
     const height = innerHeight;
@@ -147,7 +146,7 @@ function syncInput() {
   }
 
   function getPrompt() {
-    return currentDrive + (
+    return "terminaljr>" + currentDrive + (
       currentPath.length ? "/" + currentPath.join("/") : "/"
     ) + " ";
   }
@@ -388,6 +387,7 @@ function syncInput() {
           print("date                 Show date");
           print("time                 Show time");
           print("whoami               Show current user");
+          print("ver                  Show version");
           print("pwd                  Show current directory");
           print("ls [path]            List directory");
           print("dir [path]           List directory");
@@ -404,7 +404,6 @@ function syncInput() {
           print("import [file.zip]    Import ZIP drive");
           print("history              Command history");
           print("pingas               PingasGPT status");
-          print("ask                  ask PingasGPT");
           print("reboot               Restart terminal");
           print("");
           print("ZIP files can also be dragged onto the terminal.");
@@ -430,25 +429,17 @@ function syncInput() {
         case "whoami":
           print("terminaljr-user");
           break;
-        case "pwd":
-          print(getPrompt().replace(currentDrive, "").trim());
+
+        case "ver":
+        case "version":
+          print("TerminalJr 1.0");
+          print("Android 4.0 Holo-inspired terminal");
           break;
-case "ask": {
-    const question = raw.slice(raw.indexOf(" ") + 1).trim();
 
-    if (!question) {
-        print("Usage: ask [question]");
-        break;
-    }
+        case "pwd":
+          print(getPrompt().replace("terminaljr>", "").trim());
+          break;
 
-    if (!window.PingasGPT || typeof window.PingasGPT.ask !== "function") {
-        print("ERROR: PingasGPT is unavailable.");
-        break;
-    }
-
-    print(await window.PingasGPT.ask(question));
-    break;
-}
         case "ls":
         case "dir": {
           const result = requireDirectory(args[0] || ".");
@@ -668,17 +659,16 @@ case "ask": {
     }
   }
 
-function submit() {
+  function submit() {
     if (busy) return;
 
     const value = command.trim();
 
     if (!value) {
-        command = "";
-        cursor = 0;
-        input.value = "";
-        render();
-        return;
+      command = "";
+      cursor = 0;
+      render();
+      return;
     }
 
     print(getPrompt() + command);
@@ -687,125 +677,92 @@ function submit() {
 
     command = "";
     cursor = 0;
-    input.value = "";
     scroll = 0;
-    syncInput();
+
     render();
     execute(value);
-}
+  }
 
   function focus() {
     input.focus({ preventScroll: true });
   }
 
-  function updateInput() {
-    input.value = command;
-    input.setSelectionRange(cursor, cursor);
-}
-
-input.addEventListener("keydown", function (event) {
+  input.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
-        event.preventDefault();
-        submit();
-        updateInput();
-        return;
-    }
+      event.preventDefault();
+      submit();
+    } else if (event.key === "Backspace") {
+      event.preventDefault();
 
-    if (event.key === "Backspace") {
-        event.preventDefault();
-
-        if (cursor > 0) {
-            command =
-                command.slice(0, cursor - 1) +
-                command.slice(cursor);
-
-            cursor--;
-        }
+      if (cursor > 0) {
+        command = command.slice(0, cursor - 1) + command.slice(cursor);
+        cursor--;
+      }
     } else if (event.key === "Delete") {
-        event.preventDefault();
-
-        if (cursor < command.length) {
-            command =
-                command.slice(0, cursor) +
-                command.slice(cursor + 1);
-        }
+      event.preventDefault();
+      command = command.slice(0, cursor) + command.slice(cursor + 1);
     } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        cursor = Math.max(0, cursor - 1);
+      cursor = Math.max(0, cursor - 1);
     } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        cursor = Math.min(command.length, cursor + 1);
+      cursor = Math.min(command.length, cursor + 1);
     } else if (event.key === "Home") {
-        event.preventDefault();
-        cursor = 0;
+      cursor = 0;
     } else if (event.key === "End") {
-        event.preventDefault();
-        cursor = command.length;
+      cursor = command.length;
     } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-
-        if (historyIndex > 0) {
-            historyIndex--;
-            command = history[historyIndex];
-            cursor = command.length;
-        }
-    } else if (event.key === "ArrowDown") {
-        event.preventDefault();
-
-        if (historyIndex < history.length - 1) {
-            historyIndex++;
-            command = history[historyIndex];
-        } else {
-            historyIndex = history.length;
-            command = "";
-        }
-
+      if (historyIndex > 0) {
+        historyIndex--;
+        command = history[historyIndex];
         cursor = command.length;
-    } else if (event.key === "Tab") {
-        event.preventDefault();
-
-        const partial = command.slice(0, cursor).split(/\s+/).pop();
-        const result = getNode(resolvePath("."));
-
-        if (result && typeof result === "object") {
-            const matches = Object.keys(result).filter(name =>
-                name.toLowerCase().startsWith(partial.toLowerCase())
-            );
-
-            if (matches.length === 1) {
-                const start = cursor - partial.length;
-
-                command =
-                    command.slice(0, start) +
-                    matches[0] +
-                    command.slice(cursor);
-
-                cursor = start + matches[0].length;
-            }
-        }
-    } else if (event.key === "PageUp") {
-        event.preventDefault();
-        scroll = Math.min(scroll + 10, lines.length);
-    } else if (event.key === "PageDown") {
-        event.preventDefault();
-        scroll = Math.max(0, scroll - 10);
-    } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
-        event.preventDefault();
+      }
+    } else if (event.key === "ArrowDown") {
+      if (historyIndex < history.length - 1) {
+        historyIndex++;
+        command = history[historyIndex];
+      } else {
+        historyIndex = history.length;
         command = "";
-        cursor = 0;
-    } else {
-        return;
+      }
+
+      cursor = command.length;
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+
+      const partial = command.slice(0, cursor).split(/\s+/).pop();
+      const result = getNode(resolvePath("."));
+
+      if (result && typeof result === "object") {
+        const matches = Object.keys(result).filter(name =>
+          name.toLowerCase().startsWith(partial.toLowerCase())
+        );
+
+        if (matches.length === 1) {
+          const start = cursor - partial.length;
+          command = command.slice(0, start) +
+            matches[0] + command.slice(cursor);
+          cursor = start + matches[0].length;
+        }
+      }
+    } else if (event.key === "PageUp") {
+      scroll = Math.min(scroll + 10, lines.length);
+    } else if (event.key === "PageDown") {
+      scroll = Math.max(0, scroll - 10);
+    } else if (event.key === "c" && event.ctrlKey) {
+      command = "";
+      cursor = 0;
     }
 
-    updateInput();
     render();
-});
+  });
 
-input.addEventListener("input", function () {
+  input.addEventListener("input", function () {
+    const start = input.selectionStart || 0;
     command = input.value;
-    cursor = input.selectionStart ?? command.length;
+    cursor = start;
+    input.value = "";
     render();
-});
+  });
+
   canvas.addEventListener("click", focus);
 
   window.addEventListener("keydown", function (event) {
@@ -840,7 +797,12 @@ input.addEventListener("input", function () {
   canvas.addEventListener("drop", event => {
     const files = Array.from(event.dataTransfer.files);
 
-    files.forEach(importZip);
+    files.filter(file => file.name.toLowerCase().endsWith(".zip"))
+      .forEach(importZip);
+
+    if (!files.some(file => file.name.toLowerCase().endsWith(".zip"))) {
+      print("ERROR: Drop a ZIP file to import it.");
+    }
   });
 
   window.addEventListener("resize", resize);
@@ -862,3 +824,4 @@ input.addEventListener("input", function () {
     importZip,
     execute
   };
+})();
