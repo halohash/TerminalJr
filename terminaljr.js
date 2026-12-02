@@ -1,5 +1,3 @@
-
-(function () {
   "use strict";
 
   const canvas = document.getElementById("terminaljr");
@@ -27,7 +25,7 @@
       root: {
         "system": {
           "readme.txt": "Welcome to TerminalJr.\nThis is the system drive.",
-          "version.txt": "TerminalJr 1.0"
+          "sniff.txt": "august 12 2036"
         },
         "home": {},
         "downloads": {},
@@ -851,4 +849,3 @@ input.addEventListener("input", function () {
     importZip,
     execute
   };
-})();
