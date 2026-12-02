@@ -146,7 +146,7 @@
   }
 
   function getPrompt() {
-    return "terminaljr>" + currentDrive + (
+    return currentDrive + (
       currentPath.length ? "/" + currentPath.join("/") : "/"
     ) + " ";
   }
@@ -404,6 +404,7 @@
           print("import [file.zip]    Import ZIP drive");
           print("history              Command history");
           print("pingas               PingasGPT status");
+          print("ask                  ask PingasGPT");
           print("reboot               Restart terminal");
           print("");
           print("ZIP files can also be dragged onto the terminal.");
@@ -437,9 +438,11 @@
           break;
 
         case "pwd":
-          print(getPrompt().replace("terminaljr>", "").trim());
+          print(getPrompt().replace(currentDrive, "").trim());
           break;
-
+        case "ask":
+          print("coming soon")
+          break;
         case "ls":
         case "dir": {
           const result = requireDirectory(args[0] || ".");
@@ -689,79 +692,90 @@
 
   input.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
-      event.preventDefault();
-      submit();
+        event.preventDefault();
+        submit();
     } else if (event.key === "Backspace") {
-      event.preventDefault();
+        event.preventDefault();
 
-      if (cursor > 0) {
-        command = command.slice(0, cursor - 1) + command.slice(cursor);
-        cursor--;
-      }
-    } else if (event.key === "Delete") {
-      event.preventDefault();
-      command = command.slice(0, cursor) + command.slice(cursor + 1);
-    } else if (event.key === "ArrowLeft") {
-      cursor = Math.max(0, cursor - 1);
-    } else if (event.key === "ArrowRight") {
-      cursor = Math.min(command.length, cursor + 1);
-    } else if (event.key === "Home") {
-      cursor = 0;
-    } else if (event.key === "End") {
-      cursor = command.length;
-    } else if (event.key === "ArrowUp") {
-      if (historyIndex > 0) {
-        historyIndex--;
-        command = history[historyIndex];
-        cursor = command.length;
-      }
-    } else if (event.key === "ArrowDown") {
-      if (historyIndex < history.length - 1) {
-        historyIndex++;
-        command = history[historyIndex];
-      } else {
-        historyIndex = history.length;
-        command = "";
-      }
-
-      cursor = command.length;
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-
-      const partial = command.slice(0, cursor).split(/\s+/).pop();
-      const result = getNode(resolvePath("."));
-
-      if (result && typeof result === "object") {
-        const matches = Object.keys(result).filter(name =>
-          name.toLowerCase().startsWith(partial.toLowerCase())
-        );
-
-        if (matches.length === 1) {
-          const start = cursor - partial.length;
-          command = command.slice(0, start) +
-            matches[0] + command.slice(cursor);
-          cursor = start + matches[0].length;
+        if (cursor > 0) {
+            command = command.slice(0, cursor - 1) + command.slice(cursor);
+            cursor--;
         }
-      }
+    } else if (event.key === "Delete") {
+        event.preventDefault();
+        command = command.slice(0, cursor) + command.slice(cursor + 1);
+    } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        cursor = Math.max(0, cursor - 1);
+    } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        cursor = Math.min(command.length, cursor + 1);
+    } else if (event.key === "Home") {
+        event.preventDefault();
+        cursor = 0;
+    } else if (event.key === "End") {
+        event.preventDefault();
+        cursor = command.length;
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+
+        if (historyIndex > 0) {
+            historyIndex--;
+            command = history[historyIndex];
+            cursor = command.length;
+        }
+    } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+
+        if (historyIndex < history.length - 1) {
+            historyIndex++;
+            command = history[historyIndex];
+        } else {
+            historyIndex = history.length;
+            command = "";
+        }
+
+        cursor = command.length;
+    } else if (event.key === "Tab") {
+        event.preventDefault();
+
+        const partial = command.slice(0, cursor).split(/\s+/).pop();
+        const result = getNode(resolvePath("."));
+
+        if (result && typeof result === "object") {
+            const matches = Object.keys(result).filter(name =>
+                name.toLowerCase().startsWith(partial.toLowerCase())
+            );
+
+            if (matches.length === 1) {
+                const start = cursor - partial.length;
+                command = command.slice(0, start) +
+                    matches[0] + command.slice(cursor);
+                cursor = start + matches[0].length;
+            }
+        }
     } else if (event.key === "PageUp") {
-      scroll = Math.min(scroll + 10, lines.length);
+        event.preventDefault();
+        scroll = Math.min(scroll + 10, lines.length);
     } else if (event.key === "PageDown") {
-      scroll = Math.max(0, scroll - 10);
+        event.preventDefault();
+        scroll = Math.max(0, scroll - 10);
     } else if (event.key === "c" && event.ctrlKey) {
-      command = "";
-      cursor = 0;
+        event.preventDefault();
+        command = "";
+        cursor = 0;
+    } else {
+        return;
     }
 
     render();
-  });
+});
 
-  input.addEventListener("input", function () {
-    const start = input.selectionStart || 0;
+input.addEventListener("input", function () {
     command = input.value;
-    cursor = start;
-    input.value = "";
+    cursor = input.selectionStart ?? command.length;
     render();
-  });
+});
 
   canvas.addEventListener("click", focus);
 
@@ -797,12 +811,7 @@
   canvas.addEventListener("drop", event => {
     const files = Array.from(event.dataTransfer.files);
 
-    files.filter(file => file.name.toLowerCase().endsWith(".zip"))
-      .forEach(importZip);
-
-    if (!files.some(file => file.name.toLowerCase().endsWith(".zip"))) {
-      print("ERROR: Drop a ZIP file to import it.");
-    }
+    files.forEach(importZip);
   });
 
   window.addEventListener("resize", resize);
