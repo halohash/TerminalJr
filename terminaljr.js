@@ -434,7 +434,7 @@ function syncInput() {
           print(getPrompt().replace(currentDrive, "").trim());
           break;
         case "ask":
-          print("coming soon")
+          print(await PingasGPT.ask(command.substr(4)))
           break;
         case "ls":
         case "dir": {
