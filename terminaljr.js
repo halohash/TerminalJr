@@ -433,9 +433,22 @@ function syncInput() {
         case "pwd":
           print(getPrompt().replace(currentDrive, "").trim());
           break;
-        case "ask":
-          print(await PingasGPT.ask(command.substr(4)))
-          break;
+case "ask": {
+    const question = raw.slice(raw.indexOf(" ") + 1).trim();
+
+    if (!question) {
+        print("Usage: ask [question]");
+        break;
+    }
+
+    if (!window.PingasGPT || typeof window.PingasGPT.ask !== "function") {
+        print("ERROR: PingasGPT is unavailable.");
+        break;
+    }
+
+    print(await window.PingasGPT.ask(question));
+    break;
+}
         case "ls":
         case "dir": {
           const result = requireDirectory(args[0] || ".");
