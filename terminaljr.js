@@ -390,7 +390,6 @@ function syncInput() {
           print("date                 Show date");
           print("time                 Show time");
           print("whoami               Show current user");
-          print("ver                  Show version");
           print("pwd                  Show current directory");
           print("ls [path]            List directory");
           print("dir [path]           List directory");
@@ -433,13 +432,6 @@ function syncInput() {
         case "whoami":
           print("terminaljr-user");
           break;
-
-        case "ver":
-        case "version":
-          print("TerminalJr 1.0");
-          print("Android 4.0 Holo-inspired terminal");
-          break;
-
         case "pwd":
           print(getPrompt().replace(currentDrive, "").trim());
           break;
