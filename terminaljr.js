@@ -81,7 +81,10 @@
     result.push(line);
     return result;
   }
-
+function syncInput() {
+    input.value = command;
+    input.setSelectionRange(cursor, cursor);
+}
   function render() {
     const width = innerWidth;
     const height = innerHeight;
@@ -662,16 +665,17 @@
     }
   }
 
-  function submit() {
+function submit() {
     if (busy) return;
 
     const value = command.trim();
 
     if (!value) {
-      command = "";
-      cursor = 0;
-      render();
-      return;
+        command = "";
+        cursor = 0;
+        input.value = "";
+        render();
+        return;
     }
 
     print(getPrompt() + command);
@@ -680,11 +684,12 @@
 
     command = "";
     cursor = 0;
+    input.value = "";
     scroll = 0;
-
+    syncInput();
     render();
     execute(value);
-  }
+}
 
   function focus() {
     input.focus({ preventScroll: true });
