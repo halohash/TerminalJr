@@ -695,20 +695,37 @@ function submit() {
     input.focus({ preventScroll: true });
   }
 
-  input.addEventListener("keydown", function (event) {
+  function updateInput() {
+    input.value = command;
+    input.setSelectionRange(cursor, cursor);
+}
+
+input.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
         event.preventDefault();
         submit();
-    } else if (event.key === "Backspace") {
+        updateInput();
+        return;
+    }
+
+    if (event.key === "Backspace") {
         event.preventDefault();
 
         if (cursor > 0) {
-            command = command.slice(0, cursor - 1) + command.slice(cursor);
+            command =
+                command.slice(0, cursor - 1) +
+                command.slice(cursor);
+
             cursor--;
         }
     } else if (event.key === "Delete") {
         event.preventDefault();
-        command = command.slice(0, cursor) + command.slice(cursor + 1);
+
+        if (cursor < command.length) {
+            command =
+                command.slice(0, cursor) +
+                command.slice(cursor + 1);
+        }
     } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         cursor = Math.max(0, cursor - 1);
@@ -754,8 +771,12 @@ function submit() {
 
             if (matches.length === 1) {
                 const start = cursor - partial.length;
-                command = command.slice(0, start) +
-                    matches[0] + command.slice(cursor);
+
+                command =
+                    command.slice(0, start) +
+                    matches[0] +
+                    command.slice(cursor);
+
                 cursor = start + matches[0].length;
             }
         }
@@ -765,7 +786,7 @@ function submit() {
     } else if (event.key === "PageDown") {
         event.preventDefault();
         scroll = Math.max(0, scroll - 10);
-    } else if (event.key === "c" && event.ctrlKey) {
+    } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
         event.preventDefault();
         command = "";
         cursor = 0;
@@ -773,6 +794,7 @@ function submit() {
         return;
     }
 
+    updateInput();
     render();
 });
 
@@ -781,7 +803,6 @@ input.addEventListener("input", function () {
     cursor = input.selectionStart ?? command.length;
     render();
 });
-
   canvas.addEventListener("click", focus);
 
   window.addEventListener("keydown", function (event) {
